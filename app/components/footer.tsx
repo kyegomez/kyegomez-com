@@ -16,19 +16,17 @@ export default function Footer() {
       links: [
         ['https://github.com/kyegomez', 'GitHub'],
         ['https://x.com/KyeGomezB', 'X / Twitter'],
+        ['https://www.linkedin.com/in/kye-gomez/', 'LinkedIn'],
         ['https://www.youtube.com/@kyegomez3242', 'YouTube'],
         ['https://medium.com/@kyeg', 'Medium'],
-        ['https://www.linkedin.com/in/kye-g-38759a207/', 'LinkedIn'],
         ['https://scholar.google.com/citations?user=THxlKAUAAAAJ&hl=en&oi=ao', 'Google Scholar'],
-        ['mailto:kye@swarms.world', 'Email'],
       ],
     },
     {
       title: 'Companies',
       links: [
         ['https://swarms.ai', 'Swarms'],
-        ['https://agoralab.ai', 'Agora Lab'],
-        ['https://apac.ai', 'APAC AI'],
+        ['https://agoralab.ai', 'Agora Labs'],
       ],
     },
     {
@@ -40,11 +38,9 @@ export default function Footer() {
       ],
     },
     {
-      title: 'Support',
+      title: 'Contact',
       links: [
-        ['https://github.com/sponsors/kyegomez', 'GitHub Sponsors'],
-        ['https://buymeacoffee.com/kyegomez', 'Buy Me a Coffee'],
-        ['https://polar.sh/kyegomez/', 'Polar Funding'],
+        ['mailto:kye@swarms.world', 'Email'],
       ],
     },
   ] as const;

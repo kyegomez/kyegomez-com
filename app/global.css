@@ -95,6 +95,12 @@ body {
     radial-gradient(circle at 12% 12%, rgba(255, 255, 255, 0.9), transparent 35%),
     radial-gradient(circle at 88% 5%, rgba(226, 223, 214, 0.55), transparent 34%),
     linear-gradient(180deg, var(--bg-soft) 0%, var(--bg) 42%, #f8f7f3 100%);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
 }
 
 html[data-theme='dark'] body {
@@ -138,21 +144,24 @@ a {
 
 .page-title {
   margin: 0;
-  font-size: clamp(1.65rem, 1.1rem + 2.1vw, 3rem);
-  letter-spacing: -0.04em;
-  line-height: 1.08;
+  font-size: clamp(2.1rem, 1.45rem + 3vw, 3.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  font-weight: 700;
+  text-wrap: balance;
 }
 
 .page-subtitle {
-  margin: 0.65rem 0 0;
-  max-width: 70ch;
+  margin: 0.9rem 0 0;
+  max-width: 76ch;
   color: var(--text-muted);
   line-height: 1.65;
-  font-size: clamp(0.98rem, 0.92rem + 0.45vw, 1.15rem);
+  font-size: clamp(1rem, 0.96rem + 0.3vw, 1.125rem);
+  text-wrap: pretty;
 }
 
 .hero-reachout {
-  margin: 0.7rem 0 0;
+  margin: 0.9rem 0 0;
   color: var(--text-muted);
   font-size: 0.95rem;
 }
@@ -199,8 +208,8 @@ a {
 
 .latest-post-date {
   font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
   color: var(--text-soft);
   text-transform: uppercase;
 }
@@ -209,17 +218,19 @@ a {
   margin: 0;
   max-width: 40ch;
   font-size: clamp(1.35rem, 1.15rem + 1.1vw, 2rem);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+  font-weight: 700;
 }
 
 .latest-post-summary {
-  margin: 0.9rem 0 0;
-  max-width: 78ch;
+  margin: 0.7rem 0 0;
+  max-width: 76ch;
   color: var(--text-muted);
-  line-height: 1.7;
+  line-height: 1.6;
   font-size: clamp(0.96rem, 0.92rem + 0.22vw, 1.08rem);
+  text-wrap: pretty;
 }
 
 .latest-post-cta {
@@ -228,9 +239,9 @@ a {
   align-items: center;
   gap: 0.45rem;
   font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--text);
 }
@@ -265,6 +276,9 @@ a {
 .experience-head h3 {
   margin: 0;
   letter-spacing: -0.02em;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .experience-role {
@@ -275,10 +289,10 @@ a {
   background: #f4f1ea;
   color: #4c4942;
   padding: 0.24rem 0.58rem;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 500;
   font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -302,11 +316,148 @@ a {
 
 .card .section-desc,
 .section-desc {
-  margin: 0.3rem 0 0;
-  max-width: 62ch;
+  margin: 0.35rem 0 0;
+  max-width: 80ch;
   color: var(--text-muted);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.hero-tagline {
+  margin: 0.7rem 0 0;
+  color: var(--text);
+  font-weight: 600;
+  font-size: clamp(1.02rem, 0.96rem + 0.4vw, 1.2rem);
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.hero-featured {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.4rem;
+  margin: 1.3rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--card-border);
+  color: var(--text-soft);
+}
+
+.hero-featured span {
+  font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.hero-featured strong {
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.hero-featured strong:first-of-type {
+  color: var(--text);
+  font-size: 1.3rem;
+}
+
+.card .experience-proof {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row-list li + li {
+  border-top: 1px solid var(--card-border);
+}
+
+.row-item {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: baseline;
+  padding: 0.75rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-radius: 0.6rem;
+  text-decoration: none;
+}
+
+.row-link {
+  transition: background-color 180ms ease;
+}
+
+.row-link:hover,
+.row-link:focus-visible {
+  background: color-mix(in srgb, var(--text) 5%, transparent 95%);
+}
+
+.row-link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--text) 35%, transparent 65%);
+  outline-offset: 1px;
+}
+
+.row-label {
+  font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.press-outlet {
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.press-outlet-lead {
+  color: var(--text);
+  font-size: 1.3rem;
+}
+
+.card .subsection-title {
+  margin: 1.3rem 0 0.6rem;
+  font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-soft);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.card .section-cta {
+  margin: 1.3rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--card-border);
+  font-size: 0.96rem;
+}
+
+.research-note {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .row-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
 }
 
 .research-list {
@@ -345,6 +496,9 @@ a {
   font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
   font-size: 0.78rem;
   color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
 }
 
 .research-body {
@@ -355,30 +509,36 @@ a {
 .research-title {
   color: var(--text);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   line-height: 1.4;
   text-wrap: pretty;
+  font-size: 1rem;
+  max-width: 96ch;
 }
 
 .research-meta {
-  font-size: 0.83rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .section-title {
   margin: 0;
   letter-spacing: -0.03em;
-  font-size: clamp(1.1rem, 1rem + 0.65vw, 1.6rem);
+  font-size: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .section-kicker {
   display: block;
   margin-bottom: 0.5rem;
   font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   color: var(--text-soft);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
+  font-weight: 500;
 }
 
 .card-grid {
@@ -405,7 +565,9 @@ a {
 .card p {
   color: var(--text-muted);
   margin: 0;
-  line-height: 1.62;
+  line-height: 1.6;
+  font-size: 0.96rem;
+  text-wrap: pretty;
 }
 
 .card h3,
@@ -695,8 +857,8 @@ a {
   display: flex;
   gap: 0.45rem;
   color: var(--text-muted);
-  font-size: 0.93rem;
-  line-height: 1.5;
+  font-size: 0.96rem;
+  line-height: 1.55;
 }
 
 .info-list li::before {
@@ -782,6 +944,7 @@ a {
   border-top: 1px solid var(--card-border);
   font-size: 0.8rem;
   color: var(--text-soft);
+  line-height: 1.5;
 }
 
 @media (max-width: 760px) {
