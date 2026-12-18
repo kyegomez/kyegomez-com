@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate, getBlogPosts } from './blog/utils';
-import { absoluteUrl, siteConfig } from './seo';
+import { absoluteUrl, defaultOgImage, siteConfig } from './seo';
 
 export const metadata: Metadata = {
   title: { absolute: siteConfig.title },
@@ -13,12 +13,17 @@ export const metadata: Metadata = {
     title: siteConfig.title,
     description: siteConfig.description,
     url: absoluteUrl('/'),
-    type: 'website',
+    type: 'profile',
+    firstName: 'Kye',
+    lastName: 'Gomez',
+    username: 'KyeGomezB',
+    images: [defaultOgImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: siteConfig.title,
     description: siteConfig.description,
+    images: [defaultOgImage.url],
   },
 };
 
@@ -150,8 +155,11 @@ export default function HomePage() {
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               '@context': 'https://schema.org',
-              '@type': 'WebPage',
+              '@type': 'ProfilePage',
               name: 'Kye Gomez',
+              mainEntity: { '@id': `${siteConfig.url}/#person` },
+              isPartOf: { '@id': `${siteConfig.url}/#website` },
+              primaryImageOfPage: defaultOgImage.url,
               description: siteConfig.description,
               url: absoluteUrl('/'),
               about: ['AI', 'Multi-agent systems', 'Open-source software'],

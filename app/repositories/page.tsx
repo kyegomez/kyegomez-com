@@ -1,9 +1,16 @@
 import type { Metadata } from 'next';
 import RepositoriesPageClient from './repositories-page-client';
-import { absoluteUrl } from 'app/seo';
+import { absoluteUrl, ogImage, siteConfig } from 'app/seo';
+
+const repositoriesImage = ogImage({
+  title: 'Repositories',
+  kicker: 'Open Source',
+  subtitle: 'Public repositories for multi-agent AI systems, model architectures and infrastructure.',
+  alt: 'Kye Gomez open-source repositories',
+});
 
 export const metadata: Metadata = {
-  title: 'Repositories',
+  title: 'Open-Source Repositories: Multi-Agent AI and Model Architectures',
   description:
     'Explore Kye Gomez\'s open-source repositories in AI, multi-agent systems, and production infrastructure.',
   alternates: {
@@ -15,12 +22,16 @@ export const metadata: Metadata = {
       'Filter and explore public repositories focused on multi-agent AI systems and infrastructure.',
     url: absoluteUrl('/repositories'),
     type: 'website',
+    siteName: siteConfig.name,
+    images: [repositoriesImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Kye Gomez Repositories',
     description:
       'Filter and explore public repositories focused on multi-agent AI systems and infrastructure.',
+    creator: siteConfig.xHandle,
+    images: [repositoriesImage.url],
   },
 };
 
