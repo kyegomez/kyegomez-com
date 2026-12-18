@@ -1,12 +1,12 @@
 import './global.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Manrope, IBM_Plex_Mono } from 'next/font/google';
 import { Navbar } from './components/nav';
 import { BackButton } from './components/back-button';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import Footer from './components/footer';
-import { absoluteUrl, siteConfig } from './seo';
+import { absoluteUrl, defaultOgImage, siteConfig } from './seo';
 
 const manrope = Manrope({
   subsets: ['latin'],
@@ -58,14 +58,7 @@ export const metadata: Metadata = {
     siteName: 'Kye Gomez',
     locale: 'en_US',
     type: 'website',
-    images: [
-      {
-        url: absoluteUrl(siteConfig.ogImage),
-        width: 1200,
-        height: 630,
-        alt: 'Kye Gomez website preview image',
-      },
-    ],
+    images: [defaultOgImage],
   },
   twitter: {
     card: 'summary_large_image',
@@ -73,7 +66,7 @@ export const metadata: Metadata = {
     description: siteConfig.description,
     creator: siteConfig.xHandle,
     site: siteConfig.xHandle,
-    images: [absoluteUrl(siteConfig.ogImage)],
+    images: [defaultOgImage.url],
   },
   robots: {
     index: true,
@@ -87,6 +80,13 @@ export const metadata: Metadata = {
     },
   },
   category: 'technology',
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f4ef' },
+    { media: '(prefers-color-scheme: dark)', color: '#050505' },
+  ],
 };
 
 export default function RootLayout({
@@ -104,8 +104,10 @@ export default function RootLayout({
             __html: JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'Person',
+              '@id': `${siteConfig.url}/#person`,
               name: 'Kye Gomez',
               url: siteConfig.url,
+              image: absoluteUrl(siteConfig.photo),
               jobTitle: 'Founder & CEO',
               worksFor: { '@type': 'Organization', name: 'Swarms', url: 'https://swarms.ai' },
               description:
@@ -122,6 +124,22 @@ export default function RootLayout({
                 'https://medium.com/@kyeg',
                 'https://scholar.google.com/citations?user=THxlKAUAAAAJ',
               ],
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              '@id': `${siteConfig.url}/#website`,
+              name: siteConfig.name,
+              url: siteConfig.url,
+              description: siteConfig.description,
+              inLanguage: 'en-US',
+              publisher: { '@id': `${siteConfig.url}/#person` },
             }),
           }}
         />
