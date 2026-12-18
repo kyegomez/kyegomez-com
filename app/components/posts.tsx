@@ -1,24 +1,18 @@
-import Link from 'next/link';
 import { formatDate, getBlogPosts } from 'app/blog/utils';
+import { BlogList, type BlogListPost } from './blog-list';
 
 export function BlogPosts() {
-  const allBlogs = getBlogPosts();
+  const posts: BlogListPost[] = getBlogPosts()
+    .sort((a, b) => (new Date(a.metadata.publishedAt) > new Date(b.metadata.publishedAt) ? -1 : 1))
+    .map((post) => ({
+      slug: post.slug,
+      title: post.metadata.title,
+      summary: post.metadata.summary ?? '',
+      category: post.metadata.category ?? 'Uncategorized',
+      publishedAt: post.metadata.publishedAt,
+      // Formatted on the server so the client render matches exactly.
+      dateLabel: formatDate(post.metadata.publishedAt, false),
+    }));
 
-  return (
-    <div className="blog-list">
-      {allBlogs
-        .sort((a, b) => (new Date(a.metadata.publishedAt) > new Date(b.metadata.publishedAt) ? -1 : 1))
-        .map((post) => (
-          <Link key={post.slug} className="blog-link" href={`/blog/${post.slug}`}>
-            <article className="card blog-item">
-              <div>
-                <h3 className="blog-item-title">{post.metadata.title}</h3>
-                {post.metadata.summary && <p className="blog-item-summary">{post.metadata.summary}</p>}
-              </div>
-              <div className="blog-item-meta">{formatDate(post.metadata.publishedAt, false)}</div>
-            </article>
-          </Link>
-        ))}
-    </div>
-  );
+  return <BlogList posts={posts} />;
 }

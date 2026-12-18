@@ -1,0 +1,265 @@
+---
+title: 'OpenNeon: An Open-Source Reconstruction of the Gemini 4 Neon Architecture'
+publishedAt: '2026-12-18'
+category: 'AI'
+summary: 'OpenNeon is a single-file PyTorch implementation of a Gemini 4 Neon-inspired architecture, built from public disclosures and open research: a Sparse Mixture-of-Experts backbone, Gemma 4 hybrid attention, Attention Residuals, a Multi-Token Prediction drafter, and optional encoder-free multimodality.'
+image: 'https://github.com/kyegomez/Open-Neon/raw/main/assets/open_neon_banner.png'
+---
+
+![OpenNeon banner](https://github.com/kyegomez/Open-Neon/raw/main/assets/open_neon_banner.png)
+
+Frontier labs publish less and less about how their best models actually work. We get a model card, a pricing page, a handful of benchmark numbers, and a blog post. The architecture itself stays behind closed doors.
+
+OpenNeon is my attempt to push in the other direction. It is an open-source effort to reproduce the core model architecture of Gemini 4 Neon using publicly available information, reported leaks, and Google's own open research on Gemma 4. The entire implementation lives in a single file of PyTorch.
+
+This post is the full write-up I promised: what we know about Neon, how I turned that into a concrete architecture, what each component does, how to run it, and where I am most likely to be wrong.
+
+The code is here: [github.com/kyegomez/Open-Neon](https://github.com/kyegomez/Open-Neon)
+
+---
+
+## Why I Am Doing This
+
+I believe models this intelligent and this powerful should be open source, with their knowledge and capabilities publicly accessible. That is the only way we build real transparency, accountability, and safety.
+
+Something cannot be truly safe unless it is understood, and something cannot be fully understood unless it is open.
+
+A closed model asks the public to trust a small group of people about what the system is, how it was built, and what it will do. An open reconstruction replaces trust with inspection. Even an imperfect one gives researchers a concrete object to study, criticize, and improve. That is the spirit of this project, and it is the same reason I built [OpenMythos](https://github.com/kyegomez/OpenMythos) earlier this year.
+
+---
+
+## What We Know About Gemini 4 Neon
+
+Google DeepMind does not disclose exact parameter counts, layer depths, or active expert ratios for Gemini 4 Neon. What we do have is a set of primary-source disclosures, plus a lot of indirect evidence from how the model is served and from the Gemma 4 research Google has published openly.
+
+### Lineage: Argon, Carbon, Neon
+
+Neon is documented as a latency and efficiency optimized adaptation of Gemini 4 Carbon, which is itself built on the base Gemini 4 Argon pre-train. Argon is a large-scale Sparse Mixture-of-Experts Transformer with native text, vision, and audio support. The three models share the same March 2026 knowledge cutoff and a unified 1M-token context window.
+
+This matters because it tells us Neon is not a new architecture family. It is the same Sparse MoE backbone, post-trained and served differently.
+
+### Sparse MoE and roughly 2x throughput
+
+Neon matches Carbon at the `high` thinking level while running about 2x faster with 25% lower token pricing. It also adds an `xhigh` tier. Google attributes part of this to rubric-based reinforcement learning that compresses execution trajectories, cutting redundant tool calls and reasoning loops.
+
+Post-training alone does not obviously explain a 2x throughput gain. The more plausible reading is that some of it comes from the serving side: leaner active-parameter routing, speculative decoding, or both. That inference is the reason OpenNeon pairs a Sparse MoE backbone with a Multi-Token Prediction drafter.
+
+### Native early-fusion multimodality
+
+Neon processes text, code, images, audio, video, and documents in a single unified token stream. This is early fusion, not separate encoders bolted on late in the pipeline, and it is what enables cross-modal reasoning over long contexts.
+
+### Serving clues
+
+A few details of the API are architecturally suggestive:
+
+- Prefix caching is implicit only, kicks in at 4K tokens or more, and carries a 95% cache-hit discount.
+- Sampling parameters such as `temperature` and `top_p` are fixed.
+- Neon, Hydrogen, and Carbon share an identical wire protocol, which fits hierarchical subagent routing across model tiers.
+
+None of these prove anything on their own. Together they describe a system built around heavy KV-cache reuse and tightly controlled decoding, which is exactly the environment where a cache-attending drafter pays off.
+
+---
+
+## The OpenNeon Architecture
+
+OpenNeon combines five pieces:
+
+1. A Sparse Mixture-of-Experts backbone
+2. Gemma 4's hybrid attention
+3. Attention Residuals (AttnRes)
+4. A Multi-Token Prediction (MTP) drafter
+5. Optional encoder-free multimodality for images and audio
+
+![OpenNeon detailed architecture](https://github.com/kyegomez/Open-Neon/raw/main/assets/open_neon_architecture.png)
+
+Here is how each one works and why it is there.
+
+### 1. Sparse Mixture-of-Experts backbone
+
+In a standard Transformer, every token passes through the same feed-forward network. In a Mixture-of-Experts model, the feed-forward layer is replaced by a pool of expert networks and a router that picks a small subset of them for each token.
+
+OpenNeon uses 128 routed experts with 8 active per token by default, plus one shared expert that is always on. Each expert is a GeGLU network. The shared expert absorbs common patterns that every token needs, which frees the routed experts to specialize.
+
+The result is a model with a very large total parameter count but a much smaller active parameter count per token. The full configuration targets a 26B total, 4B active scale. That gap between total and active parameters is the core efficiency trick of Sparse MoE: you pay for capacity in memory, not in compute per token.
+
+To keep the router from collapsing onto a few favorite experts, training includes a Switch-style load-balancing auxiliary loss that pushes usage to spread across the pool.
+
+### 2. Gemma 4 hybrid attention
+
+Full global attention over a million-token context is expensive. Gemma 4's answer is to make most layers cheap and a few layers global.
+
+OpenNeon interleaves local sliding-window attention and global full attention at a 5:1 ratio, with the final layer always global. Local layers handle nearby structure. Global layers periodically let information flow across the entire sequence.
+
+The two layer types use different positional schemes:
+
+- **Local layers** use standard RoPE with `θ = 10,000`.
+- **Global layers** use Proportional RoPE (p-RoPE) with `θ = 1,000,000` and `p = 0.25`, leaving a NoPE tail: a portion of the dimensions carries no positional signal at all.
+
+Global layers also use two more Gemma 4 techniques:
+
+- **QK-Norm.** Queries and keys are normalized before the dot product, with unity attention scaling. This keeps attention logits well-behaved at depth and removes a common source of training instability.
+- **K=V sharing.** Keys and values share a projection on global layers, which cuts parameters and shrinks the KV cache where it is largest.
+
+All of this sits inside sandwich `RMSNorm`.
+
+### 3. Attention Residuals (AttnRes)
+
+Almost every Transformer uses the same residual rule: the output of each sublayer is added to a running stream with a fixed weight of one. Every layer contributes equally, forever, whether or not its contribution is useful later.
+
+Attention Residuals, from the Kimi team at Moonshot AI, replace that fixed accumulation with something learned. Each sublayer gets a learned pseudo-query and computes a softmax attention over the representations that came before it in depth. The layer decides how much to draw from each earlier layer, instead of receiving a uniform sum.
+
+OpenNeon supports two variants:
+
+- **Block AttnRes**, which attends over block-level representations and is cheaper in memory.
+- **Full AttnRes**, which attends over every preceding layer.
+
+I included AttnRes because depth stability is a real problem at this scale, and a learned, depth-wise selection mechanism is a natural fit for a model that also routes sparsely across experts. This is one of the more speculative choices in the project, and I say more about that below.
+
+### 4. Multi-Token Prediction drafter
+
+This is the component most directly tied to Neon's reported speed.
+
+Speculative decoding works by having a small, fast model draft several tokens ahead, then having the large model verify them in a single pass. When the draft is right, you get multiple tokens for the cost of one large-model step.
+
+Gemma 4's MTP drafter makes this unusually cheap. In OpenNeon it is a 4-layer Transformer, with 3 local layers and 1 global layer, and its own token embedder. Two design choices make it efficient:
+
+- It fuses the main model's last-layer hidden states with token embeddings, so the drafter starts from what the big model already computed.
+- It **cross-attends directly to the main model's KV cache**. The drafter never has to re-read the prompt. There is zero MTP prefill, and the draft length can be arbitrary.
+
+There is also an optional Efficient Clustered Top-K decoding head. A full output projection over a 262k vocabulary is costly for a small drafter, so the clustered head reduces the projection from `d × 262k` to `d × 4096`.
+
+If Neon really does get a large share of its throughput from speculative decoding, a cache-attending drafter like this is a strong candidate for how.
+
+### 5. Optional encoder-free multimodality
+
+Most multimodal models attach a separate vision encoder and a separate audio encoder to a language model. Gemma 4's unified 12B design drops those encoders entirely, and OpenNeon follows it when `use_multimodal=True`.
+
+- **Images** are split into raw `48×48` RGB patches and projected straight into the decoder's embedding space, with factorized 2D positional embeddings for the X and Y coordinates.
+- **Audio** is taken as raw 16 kHz waveform, cut into 40 ms frames, and projected the same way.
+
+The decoder then sees one stream of image, audio, and text tokens. OpenNeon supports both automatic prefix fusion and in-place splicing with placeholder tokens (`image_token_id` and `audio_token_id`), so you can put media anywhere in a sequence.
+
+---
+
+## Running It
+
+Install from PyPI:
+
+```bash
+uv pip install open-neon
+```
+
+### Forward pass and training loss
+
+The model returns the language modeling loss, the MoE auxiliary loss, and the MTP loss together.
+
+```python
+import torch
+from open_neon import OpenNeon, NeonConfig
+
+config = NeonConfig.small()  # or NeonConfig() for full 26B-A4B scale
+model = OpenNeon(config)
+
+x = torch.randint(0, config.vocab_size, (2, 32))
+y = torch.randint(0, config.vocab_size, (2, 32))
+
+out = model(x, targets=y)
+out.loss.backward()
+
+print(out.logits.shape)      # (2, 32, 8192)
+print(out.mtp_logits.shape)  # (2, 31, 8192)
+```
+
+### Multimodal pass
+
+```python
+config = NeonConfig.small()
+config.use_multimodal = True
+
+model = OpenNeon(config)
+input_ids = torch.randint(0, config.vocab_size, (2, 32))
+images = torch.randn(2, 3, 64, 64)   # raw RGB image patches
+audio = torch.randn(2, 3200)          # raw 16 kHz waveform
+
+out = model(input_ids, images=images, audio=audio)
+print(out.logits.shape)  # (2, 53, 8192): 16 image + 5 audio + 32 text tokens
+```
+
+### Speculative drafting
+
+```python
+config = NeonConfig.small()
+config.mtp_use_clustered_head = True
+
+model = OpenNeon(config).eval()
+prompt = torch.randint(0, config.vocab_size, (1, 64))
+
+first_token, draft_tokens = model.speculative_draft(prompt, draft_len=5)
+print(first_token.shape)   # (1, 1)
+print(draft_tokens.shape)  # (1, 5)
+```
+
+Model sizes are configurable, so you can study the architecture on a laptop with `NeonConfig.small()` and scale the same code up.
+
+---
+
+## What Is Confirmed and What Is Inference
+
+I want to be precise about the status of each piece, because a reconstruction is only useful if you know which parts to trust.
+
+| Component | Status |
+| --- | --- |
+| Sparse MoE backbone | Confirmed for the Gemini 4 family through the Argon lineage |
+| Native unified multimodality | Confirmed at the capability level; the encoder-free mechanism is borrowed from Gemma 4 |
+| Hybrid local and global attention, p-RoPE, QK-Norm, K=V sharing | Published for Gemma 4; assumed to carry over to Gemini 4 |
+| MTP drafter and speculative decoding | Published for Gemma 4; inferred for Neon from its throughput and pricing |
+| Expert counts (128 routed, 8 active) | My choice; Google has not disclosed these |
+| Attention Residuals | Independent research from Moonshot AI; my own addition, not attributed to Google |
+
+The honest summary: the backbone and the multimodal behavior are grounded in what Google has said. The attention details and the drafter are an educated bet that Google's open models share techniques with its closed ones. AttnRes is my own design decision about how to keep a deep, sparsely routed model stable.
+
+---
+
+## Disclaimer
+
+I could be wrong about aspects of this implementation. I do not work at Google, and I have no access to their internal systems or to the details of their training and post-training processes.
+
+OpenNeon is an architecture, not a trained model. It ships no weights, and it does not reproduce Neon's capabilities. The parts of Neon that matter most for its real-world behavior, including the data, the rubric-based RL environments, and the post-training infrastructure, are exactly the parts that remain least understood from the outside.
+
+---
+
+## What Comes Next
+
+There is a long way to go. The open questions I care most about:
+
+- **The RL environments.** Rubric-based reinforcement learning over execution trajectories is credited with much of Neon's efficiency. How those rubrics and environments are built is almost entirely unknown.
+- **Training methodology.** Routing stability, expert specialization, and the interaction between the drafter and the main model during training all need real experiments.
+- **Verification.** The current drafter produces drafts. A full speculative decoding loop with acceptance and rejection, measured against actual throughput, is the next step.
+- **Scale.** Everything here runs at small scale today. Training even a modest configuration would tell us a lot about which design choices hold up.
+
+This is an open community effort, and contributions are very welcome. If you want to help, open an issue or a pull request on [the repository](https://github.com/kyegomez/Open-Neon). The more people working on this together, the closer we get to understanding how these systems actually work.
+
+---
+
+## References
+
+- [Gemma 4 Technical Report](https://arxiv.org/abs/2607.02770), Google DeepMind
+- [Gemma 4 Unified Multimodal (12B)](https://huggingface.co/blog/gemma4#unified-multimodal-12b), Hugging Face Blog
+- [Attention Residuals](https://arxiv.org/abs/2603.15031), Kimi Team, Moonshot AI
+- [Google DeepMind Model Cards](https://deepmind.google/discover/model-cards/) for Gemini 4 Argon, Carbon, and Neon
+- [Gemini 4 Argon Model Card](https://deepmind.google/models/model-cards/gemini-4-argon/)
+- [Gemini 4 Carbon Model Card (PDF)](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Carbon-Model-Card.pdf)
+- [Gemini 4 Neon Docs](https://ai.google.dev/docs/models/gemini-4-neon), Google AI Studio
+
+If you use OpenNeon in your research, please cite it:
+
+```bibtex
+@misc{gomez2026openneon,
+  title        = {Open-Neon: An Open PyTorch Implementation of a Gemini 4 Neon-Inspired Sparse Mixture-of-Experts Transformer},
+  author       = {Gomez, Kye},
+  year         = {2026},
+  publisher    = {GitHub},
+  howpublished = {\url{https://github.com/kyegomez/Open-Neon}},
+  url          = {https://github.com/kyegomez/Open-Neon}
+}
+```
