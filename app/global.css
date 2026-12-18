@@ -675,12 +675,12 @@ a {
 
 .page-action-btn:hover {
   transform: translateY(-1px);
-  border-color: #b8b2a5;
-  background: #f1eee6;
+  border-color: color-mix(in srgb, var(--border) 60%, var(--text) 40%);
+  background: color-mix(in srgb, var(--surface-strong) 88%, var(--text) 12%);
 }
 
 .page-action-btn:focus-visible {
-  outline: 2px solid #ccc8be;
+  outline: 2px solid color-mix(in srgb, var(--text) 35%, transparent 65%);
   outline-offset: 2px;
 }
 
@@ -1096,7 +1096,7 @@ a {
 
 .input:focus,
 .select:focus {
-  outline: 2px solid #ccc8be;
+  outline: 2px solid color-mix(in srgb, var(--text) 35%, transparent 65%);
   outline-offset: 1px;
 }
 
@@ -1219,6 +1219,16 @@ a {
 .mdx a:hover {
   color: #1e40af;
   text-decoration-color: rgba(30, 64, 175, 0.6);
+}
+
+html[data-theme='dark'] .mdx a {
+  color: #8ab4ff;
+  text-decoration-color: rgba(138, 180, 255, 0.4);
+}
+
+html[data-theme='dark'] .mdx a:hover {
+  color: #b8d1ff;
+  text-decoration-color: rgba(184, 209, 255, 0.7);
 }
 
 .mdx a:visited {
