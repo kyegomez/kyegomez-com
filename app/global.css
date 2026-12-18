@@ -1287,46 +1287,107 @@ a {
   color: #43413d;
 }
 
-.mdx pre {
+.mdx .code-block {
+  margin: 0 0 1.25rem;
   border: 1px solid #262626;
-  border-radius: 1rem;
-  background:
-    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.08), transparent 40%),
-    linear-gradient(180deg, #141414 0%, #0a0a0a 100%);
-  padding: 0.95rem 1.05rem;
+  border-radius: 0.85rem;
+  background: #0b0b0b;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.mdx .code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.6rem 0.45rem 1rem;
+  border-bottom: 1px solid #1f1f1f;
+  background: #111111;
+}
+
+.mdx .code-language {
+  font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8a8a8a;
+}
+
+.mdx .code-copy {
+  font-family: var(--font-ibm-plex-mono), 'Menlo', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b0b0b0;
+  background: transparent;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.mdx .code-copy:hover,
+.mdx .code-copy:focus-visible {
+  color: #f2f2f2;
+  border-color: #4a4a4a;
+  background: #1a1a1a;
+}
+
+.mdx .code-copy:focus-visible {
+  outline: 2px solid #6b6b6b;
+  outline-offset: 2px;
+}
+
+.mdx pre {
+  margin: 0;
+  padding: 0.9rem 0;
   overflow-x: auto;
-  color: #f0f0f0;
-  box-shadow: 0 20px 45px rgba(16, 15, 13, 0.16);
+  color: #e6e6e6;
+  background: transparent;
+  tab-size: 4;
 }
 
 .mdx pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
   border: 0;
   background: transparent;
   padding: 0;
   color: inherit;
-  font-size: 0.86rem;
-  line-height: 1.65;
-  counter-reset: sh-line-number;
+  font-size: 0.84rem;
+  line-height: 1.7;
+  counter-reset: code-line;
 }
 
-.mdx pre code .sh__line {
+.mdx pre code .code-line {
   display: block;
-  padding-left: 3.2rem;
-  position: relative;
+  min-height: 1.7em;
+  padding: 0 1.1rem 0 0;
+  white-space: pre;
 }
 
-.mdx pre code .sh__line::before {
-  counter-increment: sh-line-number 1;
-  content: counter(sh-line-number);
-  position: absolute;
-  left: 0;
-  width: 2.6rem;
+.mdx pre code .code-line::before {
+  counter-increment: code-line;
+  content: counter(code-line);
+  display: inline-block;
+  width: 2.9rem;
+  margin-right: 1rem;
+  padding-right: 0.1rem;
   text-align: right;
-  color: rgba(226, 221, 212, 0.45);
+  color: #4d4d4d;
   user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.mdx pre code .code-line:hover {
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .mdx pre code .sh__token--comment {
+  color: var(--sh-comment);
   font-style: italic;
 }
 
